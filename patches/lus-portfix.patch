@@ -1,22 +1,25 @@
 ﻿diff --git a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
-index 7f0397e..da1a3af 100644
+index 7f0397e..1aae4a1 100644
 --- a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
 +++ b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
-@@ -100,8 +100,19 @@ void ConnectedPhysicalDeviceManager::RefreshConnectedSDLGamepads() {
+@@ -100,8 +100,22 @@ void ConnectedPhysicalDeviceManager::RefreshConnectedSDLGamepads() {
          mConnectedSDLGamepads[instanceId] = gamepad;
          mConnectedSDLGamepadNames[instanceId] = gamepadName;
  
 -        for (uint8_t port = 1; port < 4; port++) {
 -            mIgnoredInstanceIds[port].insert(instanceId);
-+        // Deterministic port assignment: the Nth connected gamepad feeds port N and
-+        // only port N (stock behavior: every gamepad feeds port 1 until manually
-+        // reassigned, and reassignments are lost on every refresh). Device order
-+        // follows XInput slot order, which is stable per physical USB port, so with
-+        // labeled ports this gives console-style pad-1-is-player-1 semantics with
-+        // zero configuration.
-+        uint8_t assignedPort = static_cast<uint8_t>((mConnectedSDLGamepads.size() - 1) % 4);
++        // Assign the Nth enumerated gamepad to port N, so a multiplayer session is
++        // playable without visiting the input menu at all. Previously every gamepad
++        // was left available to port 0 only, and since this function runs on every
++        // device connect and disconnect, it re-ignored ports 1-3 each time, which
++        // discarded any assignment the user had made.
++        //
++        // Enumeration order is stable for a given set of devices, so the same pad in
++        // the same USB port is the same player across launches. Devices past the
++        // fourth stay unassigned rather than doubling up on port 0.
++        const size_t deviceIndex = mConnectedSDLGamepads.size() - 1;
 +        for (uint8_t port = 0; port < 4; port++) {
-+            if (port == assignedPort) {
++            if (deviceIndex == port) {
 +                mIgnoredInstanceIds[port].erase(instanceId);
 +            } else {
 +                mIgnoredInstanceIds[port].insert(instanceId);
