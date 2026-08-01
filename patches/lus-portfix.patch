@@ -1,0 +1,26 @@
+﻿diff --git a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
+index 7f0397e..da1a3af 100644
+--- a/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
++++ b/src/ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.cpp
+@@ -100,8 +100,19 @@ void ConnectedPhysicalDeviceManager::RefreshConnectedSDLGamepads() {
+         mConnectedSDLGamepads[instanceId] = gamepad;
+         mConnectedSDLGamepadNames[instanceId] = gamepadName;
+ 
+-        for (uint8_t port = 1; port < 4; port++) {
+-            mIgnoredInstanceIds[port].insert(instanceId);
++        // Deterministic port assignment: the Nth connected gamepad feeds port N and
++        // only port N (stock behavior: every gamepad feeds port 1 until manually
++        // reassigned, and reassignments are lost on every refresh). Device order
++        // follows XInput slot order, which is stable per physical USB port, so with
++        // labeled ports this gives console-style pad-1-is-player-1 semantics with
++        // zero configuration.
++        uint8_t assignedPort = static_cast<uint8_t>((mConnectedSDLGamepads.size() - 1) % 4);
++        for (uint8_t port = 0; port < 4; port++) {
++            if (port == assignedPort) {
++                mIgnoredInstanceIds[port].erase(instanceId);
++            } else {
++                mIgnoredInstanceIds[port].insert(instanceId);
++            }
+         }
+     }
+ }
